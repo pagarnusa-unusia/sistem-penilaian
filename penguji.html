@@ -118,14 +118,14 @@
                     <p id="count-lokal" class="text-lg font-bold text-blue-500">0</p>
                 </div>
                 <div class="bg-white p-3 rounded-2xl shadow-sm border border-slate-100 text-center">
-                    <p class="text-[10px] text-slate-400 font-bold uppercase mb-1">Sinyal</p>
-                    <div class="flex items-end justify-center gap-0.5 h-3" id="signal-container">
-                        <div class="w-1 h-[25%] rounded-full bg-slate-200 transition-colors duration-500" id="bar-1"></div>
-                        <div class="w-1 h-[50%] rounded-full bg-slate-200 transition-colors duration-500" id="bar-2"></div>
-                        <div class="w-1 h-[75%] rounded-full bg-slate-200 transition-colors duration-500" id="bar-3"></div>
-                        <div class="w-1 h-[100%] rounded-full bg-slate-200 transition-colors duration-500" id="bar-4"></div>
-                    </div>
+                <p class="text-[10px] text-slate-400 font-bold uppercase mb-1">Sinyal</p>
+                <div class="flex items-end justify-center gap-1 h-4" id="signal-container">
+                    <div id="bar-1" class="w-1 h-[25%] rounded-full bg-slate-200 transition-all duration-500"></div>
+                    <div id="bar-2" class="w-1 h-[50%] rounded-full bg-slate-200 transition-all duration-500"></div>
+                    <div id="bar-3" class="w-1 h-[75%] rounded-full bg-slate-200 transition-all duration-500"></div>
+                    <div id="bar-4" class="w-1 h-[100%] rounded-full bg-slate-200 transition-all duration-500"></div>
                 </div>
+            </div>
             </div>
 
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -299,7 +299,10 @@
         ];
 
         // Reset semua batang
-        bars.forEach(bar => bar.className = "w-1 rounded-full bg-slate-200 transition-all duration-500");
+        bars.forEach((bar, index) => {
+            const heights = ['h-[25%]', 'h-[50%]', 'h-[75%]', 'h-[100%]'];
+            bar.className = `w-1 rounded-full bg-slate-200 transition-all duration-500 ${heights[index]}`;
+        });
 
         // Jika offline, paksa kekuatan 1 (Merah)
         const isOnline = navigator.onLine;
