@@ -103,7 +103,7 @@
                     <p class="text-primary font-medium">PSNU PAGARNUSA PAC CIBUNGBULANG</p>
                 </div>
                 <div class="text-right">
-                    <span class="text-[10px] font-bold text-slate-400 uppercase">Sesi Hari Ini</span>
+                    <span class="text-[10px] font-bold text-slate-400 uppercase">Tanggal</span>
                     <p id="tgl-skrg" class="text-xs font-bold text-slate-700"></p>
                 </div>
             </div>
@@ -118,8 +118,13 @@
                     <p id="count-lokal" class="text-lg font-bold text-blue-500">0</p>
                 </div>
                 <div class="bg-white p-3 rounded-2xl shadow-sm border border-slate-100 text-center">
-                    <p class="text-[10px] text-slate-400 font-bold uppercase">Sinyal</p>
-                    <div class="flex justify-center mt-1"><div id="signal-dot" class="w-2 h-2 bg-emerald-500 rounded-full animate-ping"></div></div>
+                    <p class="text-[10px] text-slate-400 font-bold uppercase mb-1">Sinyal</p>
+                    <div class="flex items-end justify-center gap-0.5 h-3" id="signal-container">
+                        <div class="w-1 h-[25%] rounded-full bg-slate-200 transition-colors duration-500" id="bar-1"></div>
+                        <div class="w-1 h-[50%] rounded-full bg-slate-200 transition-colors duration-500" id="bar-2"></div>
+                        <div class="w-1 h-[75%] rounded-full bg-slate-200 transition-colors duration-500" id="bar-3"></div>
+                        <div class="w-1 h-[100%] rounded-full bg-slate-200 transition-colors duration-500" id="bar-4"></div>
+                    </div>
                 </div>
             </div>
 
@@ -255,34 +260,72 @@
     </section>
 
 <script>
+    // KONFIGURASI
     const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxd3bFNpSIl6ORAGBV5QyyAE4ni-oTzKlco9o6jAOyMnbOzmZ2fQxXb6T1eIROgFX9bjA/exec";
     let DB_NILAI = {};
     let currentKategori = "";
     let totalPesertaGlobal = 0;
 
+    // ELEMENT SELECTOR
     const selectKel = document.getElementById('kelompok');
     const selectNama = document.getElementById('namaPeserta');
     const selectSkor = document.getElementById('skor');
     const customSkorInput = document.getElementById('customSkor');
     const badgeKategori = document.getElementById('badgeKategori');
 
-    // Cek Koneksi
+    // --- SISTEM SINYAL & KONEKSI ---
     window.addEventListener('online', updateConnectionStatus);
     window.addEventListener('offline', updateConnectionStatus);
+
     function updateConnectionStatus() {
         const badge = document.getElementById('status-badge');
-        const dot = document.getElementById('signal-dot');
-        if(navigator.onLine) {
+        if (navigator.onLine) {
             badge.innerText = "ONLINE";
             badge.className = "text-[10px] bg-emerald-500/20 px-3 py-1 rounded-full border border-emerald-500/30 text-emerald-400 font-bold tracking-widest";
-            dot.className = "w-2 h-2 bg-emerald-500 rounded-full animate-ping";
+            updateSignalVisual(4); // Full jika online saat awal
         } else {
             badge.innerText = "OFFLINE";
             badge.className = "text-[10px] bg-red-500/20 px-3 py-1 rounded-full border border-red-500/30 text-red-400 font-bold tracking-widest";
-            dot.className = "w-2 h-2 bg-red-500 rounded-full";
+            updateSignalVisual(1); // Merah jika offline
         }
     }
 
+    function updateSignalVisual(strength) {
+        const bars = [
+            document.getElementById('bar-1'),
+            document.getElementById('bar-2'),
+            document.getElementById('bar-3'),
+            document.getElementById('bar-4')
+        ];
+
+        // Reset semua batang
+        bars.forEach(bar => bar.className = "w-1 rounded-full bg-slate-200 transition-all duration-500");
+
+        // Jika offline, paksa kekuatan 1 (Merah)
+        const isOnline = navigator.onLine;
+        const finalStrength = isOnline ? strength : 1;
+
+        let colorClass = "bg-red-500";
+        if (isOnline && finalStrength === 2) colorClass = "bg-orange-500";
+        if (isOnline && finalStrength >= 3) colorClass = "bg-emerald-500";
+
+        for (let i = 0; i < finalStrength; i++) {
+            bars[i].classList.remove('bg-slate-200');
+            bars[i].classList.add(colorClass);
+            if (i === finalStrength - 1) bars[i].classList.add('animate-pulse');
+        }
+    }
+
+    // Simulasi goyangan sinyal (hanya jika online)
+    setInterval(() => {
+        if (navigator.onLine) {
+            const randomStrength = Math.floor(Math.random() * 2) + 3; // Variasi antara 3-4 batang
+            updateSignalVisual(randomStrength);
+        }
+    }, 4000);
+
+
+    // --- LOGIKA DATABASE EXCEL ---
     async function fetchDatabase() {
         try {
             const response = await fetch('db_nilai.xlsx?v=' + Date.now());
@@ -313,6 +356,8 @@
         });
     }
 
+
+    // --- NAVIGATION & UI ---
     function updateDashboardStats() {
         const lokalData = JSON.parse(localStorage.getItem('rekapPN')) || [];
         document.getElementById('count-lokal').innerText = lokalData.length;
@@ -333,12 +378,15 @@
     }
 
     function goToDashboard() {
-        const isPenilaian = document.getElementById('page-penilaian').classList.contains('active');
-        if(isPenilaian) { if(!confirm("Keluar dari penilaian?")) return; }
+        if(document.getElementById('page-penilaian').classList.contains('active')) {
+            if(!confirm("Keluar dari penilaian?")) return;
+        }
         updateDashboardStats();
         showPage('page-dashboard');
     }
 
+
+    // --- FORM HANDLING ---
     selectKel.addEventListener('change', function() {
         const listNama = DB_NILAI[this.value] || [];
         const lokal = JSON.parse(localStorage.getItem('rekapPN')) || [];
@@ -358,7 +406,10 @@
 
     selectSkor.addEventListener('change', function() {
         customSkorInput.classList.toggle('hidden', this.value !== 'custom');
-        if(this.value === 'custom') customSkorInput.required = true;
+        if(this.value === 'custom') {
+            customSkorInput.required = true;
+            customSkorInput.focus();
+        }
     });
 
     document.getElementById('nilaiForm').addEventListener('submit', async (e) => {
@@ -371,6 +422,7 @@
             kategori: currentKategori
         };
 
+        // Simpan Lokal Dulu (Wajib agar data tidak hilang)
         let lokal = JSON.parse(localStorage.getItem('rekapPN')) || [];
         lokal.push({...payload, waktu: new Date().toLocaleString('id-ID')});
         localStorage.setItem('rekapPN', JSON.stringify(lokal));
@@ -379,30 +431,39 @@
         btn.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i> Mengirim...';
 
         try {
+            // Pengiriman ke Google Sheets
             await fetch(SCRIPT_URL, {
                 method: "POST",
-                mode: "no-cors",
+                mode: "no-cors", 
                 body: JSON.stringify(payload)
             });
 
+            // Berhasil UI
             document.getElementById('popupSukses').style.display = 'flex';
             setTimeout(() => {
                 document.getElementById('popupSukses').style.display = 'none';
-                selectNama.value = "";
-                selectSkor.value = "";
-                customSkorInput.value = "";
-                customSkorInput.classList.add('hidden');
-                btn.disabled = false;
-                btn.innerHTML = '<i class="fas fa-cloud-arrow-up mr-2"></i> Simpan Penilaian';
-                selectKel.dispatchEvent(new Event('change'));
+                resetFormSetelahSimpan();
             }, 1200);
+
         } catch (err) {
-            alert("Terhubung ke Lokal (Offline). Data tetap aman di HP.");
-            btn.disabled = false;
-            btn.innerHTML = '<i class="fas fa-cloud-arrow-up mr-2"></i> Simpan Penilaian';
+            alert("Data tersimpan di HP (Mode Offline). Akan sinkron otomatis nanti.");
+            resetFormSetelahSimpan();
         }
     });
 
+    function resetFormSetelahSimpan() {
+        const btn = document.getElementById('btnSimpan');
+        selectNama.value = "";
+        selectSkor.value = "";
+        customSkorInput.value = "";
+        customSkorInput.classList.add('hidden');
+        btn.disabled = false;
+        btn.innerHTML = '<i class="fas fa-cloud-arrow-up mr-2"></i> Simpan Penilaian';
+        selectKel.dispatchEvent(new Event('change')); // Refresh list nama
+    }
+
+
+    // --- REKAP & EXPORT ---
     function loadRekapInternal() {
         showPage('page-rekap');
         const s = JSON.parse(localStorage.getItem('rekapPN')) || [];
@@ -421,9 +482,10 @@
         const ws = XLSX.utils.json_to_sheet(s);
         const wb = XLSX.utils.book_new();
         XLSX.utils.book_append_sheet(wb, ws, "Rekap");
-        XLSX.writeFile(wb, "Rekap_UKT_PN.xlsx");
+        XLSX.writeFile(wb, "Rekap_UKT_PN_Cibungbulang.xlsx");
     }
 
+    // STARTUP
     window.onload = () => {
         fetchDatabase();
         updateConnectionStatus();
